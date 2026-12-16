@@ -1,0 +1,22 @@
+services:
+  # PostgreSQL 17 with the pgvector extension pre-installed.
+  # Host port 5433 is used so it does not clash with a PostgreSQL server already on 5432.
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: courseassist-postgres
+    environment:
+      POSTGRES_DB: courseassist
+      POSTGRES_USER: courseassist
+      POSTGRES_PASSWORD: courseassist
+    ports:
+      - "5433:5432"
+    volumes:
+      - courseassist-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U courseassist -d courseassist"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  courseassist-pgdata:

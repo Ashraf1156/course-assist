@@ -1,0 +1,17 @@
+# Build output
+target/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+
+# Local tool/agent settings are kept out of the repository
+
+# Secrets and local overrides
+.env
+*.local.yml
+
+# OS files
+Thumbs.db
+.DS_Store

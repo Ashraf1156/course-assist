@@ -1,0 +1,72 @@
+# CourseAssist AI – Build Flow (step by step)
+
+This file records **every step** used to build the project, in the same order as the Git commits.
+Each step lists: what was done, which files were created, which dependencies were added and why,
+and which Spring component or repository was used. Each commit message starts with the step number
+(for example `Step 3: ...`), so `git log --oneline` reads like this document.
+
+Read [EXPLAIN.md](EXPLAIN.md) for the architecture and diagrams. Read this file to understand how the
+project was built.
+
+---
+
+## Step 1 – Create the Spring Boot project skeleton
+
+**Goal:** a runnable Spring Boot 4.1 application that compiles, with the dependencies of the final
+system already declared, so later steps only add code.
+
+### 1.1 Project creation
+* The project was created as a Maven project (`pom.xml`) under
+  `C:\Users\Ashraf - Dev\Documents\CourseAssistAI`.
+* Parent: `spring-boot-starter-parent` **4.1.3**. The parent manages the versions of Spring Framework,
+  Hibernate, Flyway, the PostgreSQL driver and JUnit, so none of them are given a version here.
+* Java **21** (`<java.version>21</java.version>`), the LTS version installed on the machine.
+* Maven coordinates: `com.courseassist:courseassist-ai:0.1.0`.
+
+### 1.2 Dependencies that were added (and why)
+
+| Dependency | Why it is needed |
+|---|---|
+| `spring-boot-starter-webmvc` | REST controllers (Spring MVC) and the embedded Tomcat server. |
+| `spring-boot-starter-validation` | Bean validation annotations (`@NotBlank`, `@Size`) on request bodies. |
+| `spring-boot-starter-data-jpa` | Spring Data JPA + Hibernate for courses, lectures and document records. |
+| `spring-boot-starter-flyway` + `flyway-database-postgresql` | Versioned SQL migrations (the database schema). |
+| `org.postgresql:postgresql` (runtime) | JDBC driver for PostgreSQL. |
+| `spring-ai-bom` 2.1.0 (import scope) | Keeps every `spring-ai-*` artifact on the same version. |
+| `spring-ai-starter-model-ollama` | Spring AI auto-configuration for the **Ollama** chat model and embedding model. |
+| `spring-ai-starter-vector-store-pgvector` | Spring AI `VectorStore` backed by **PostgreSQL + pgvector**. |
+| `org.apache.pdfbox:pdfbox` 3.0.8 | Extracts text from PDF course documents. |
+| `org.apache.poi:poi-ooxml` 5.5.1 | Reads DOCX files, including paragraph styles (Heading 1, Heading 2 ...). |
+| `spring-boot-starter-test` (test scope) | JUnit 5, AssertJ and Mockito for unit tests. |
+
+The Spring AI BOM is imported in `<dependencyManagement>`, so the two Spring AI starters do not need a version.
+
+### 1.3 Main class
+* `src/main/java/com/courseassist/CourseAssistApplication.java`
+* `@SpringBootApplication` = component scan of `com.courseassist` + auto-configuration.
+* `main` calls `SpringApplication.run(...)`, which starts the embedded server.
+
+### 1.4 Configuration
+* `src/main/resources/application.yml` holds all settings:
+  * **datasource** – PostgreSQL URL, user and password (can be overridden by environment variables).
+  * **flyway** – enabled, owns the schema.
+  * **jpa.hibernate.ddl-auto=validate** – Hibernate checks that entities match the Flyway schema
+    but never changes it.
+  * **spring.ai.ollama** – Ollama URL, chat model `gemma4:12b` (already installed on this machine) and
+    embedding model `nomic-embed-text` (768 dimensions).
+  * **spring.ai.vectorstore.pgvector** – creates the `vector_store` table with an **HNSW** index using
+    **cosine distance**.
+  * **courseassist.*** – our own settings: retrieval top-k and similarity threshold, chunk sizes,
+    and an optional folder to import at start-up.
+
+### 1.5 Local database
+* `docker-compose.yml` starts `pgvector/pgvector:pg17` (PostgreSQL 17 with the pgvector extension).
+* It is published on host port **5433** so it does not clash with the PostgreSQL server that already
+  runs on 5432.
+
+### 1.6 Git hygiene
+* `.gitignore` excludes `target/`, IDE folders, secrets (`.env`) and local settings,
+  so no local tool files are ever committed.
+
+### Verification
+* `mvn compile` finished with exit code 0, which proves that every dependency version resolves.

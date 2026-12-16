@@ -1,0 +1,65 @@
+spring:
+  application:
+    name: courseassist-ai
+
+  # PostgreSQL with the pgvector extension (see docker-compose.yml).
+  # Values can be overridden with environment variables.
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/courseassist}
+    username: ${DB_USERNAME:courseassist}
+    password: ${DB_PASSWORD:courseassist}
+
+  # Flyway creates our relational tables (courses, lectures, course_documents).
+  flyway:
+    enabled: true
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway owns the schema; Hibernate only validates that entities match it.
+      ddl-auto: validate
+
+  servlet:
+    multipart:
+      max-file-size: 200MB
+      max-request-size: 200MB
+
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        model: ${OLLAMA_CHAT_MODEL:gemma4:12b}
+      embedding:
+        # Embedding model that produces 768-dimensional vectors.
+        model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
+
+    vectorstore:
+      pgvector:
+        # Spring AI creates the vector_store table and its HNSW index on start-up.
+        initialize-schema: true
+        dimensions: 768
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+
+courseassist:
+  retrieval:
+    # How many chunks are sent to the search (before ranking/filtering).
+    top-k: 6
+    # Chunks scoring below this cosine similarity are treated as "not relevant".
+    similarity-threshold: 0.45
+  chunking:
+    # Target size of one chunk in characters (roughly 200 words).
+    max-chars: 1000
+    # Characters repeated between neighbouring document chunks for context.
+    overlap-chars: 150
+    # Transcript chunks grow until they reach this size, then end on a sentence boundary.
+    transcript-target-chars: 900
+  import:
+    # Optional: folder to import on start-up (leave empty to disable).
+    path: ${COURSE_IMPORT_PATH:}
+    course-name: ${COURSE_IMPORT_NAME:Azure AI Fundamentals (AI-901)}
+
+logging:
+  level:
+    com.courseassist: INFO
+    org.springframework.ai: INFO
