@@ -279,3 +279,47 @@ Null values are **never** written (the metadata map only gets keys that have a v
   mocked vector store (checks the metadata written for a VTT file), duplicate rejection, missing number.
 * `CourseImportRunnerTest` (4) – lecture number from folder and file name.
 * `ParsersTest` (14) and `CourseServiceTest` (3) from earlier steps.
+
+---
+
+## Step 5 – Understanding the question and searching only the selected course (retrieval)
+
+**Goal:** given a question and a course, find the chunks that can answer it, and never look outside that course.
+
+### 5.1 Six query types (`QueryIntent`)
+| Intent | Example question | What is searched |
+|---|---|---|
+| `CONCEPT_EXPLANATION` | "What is a token?" | all sources of the course, best score first |
+| `FIND_LECTURE` | "In which lecture is attention explained?" | **transcripts first**, documents only if no transcript matches |
+| `LOCATE_TIMESTAMP` | "At what timestamp is embedding defined?" | **transcripts first** (timestamps are kept) |
+| `SUMMARIZE_TOPIC` | "Summarize transformers from the course" | all sources of the course, the answer is a summary |
+| `COMPARE_CONCEPTS` | "Compare supervised and unsupervised learning" | each side is searched separately, results merged |
+| `FIND_DOCUMENTS` | "Which document covers responsible AI?" | course documents only |
+
+### 5.2 Intent classifier (`QueryIntentClassifier`)
+* A plain Java class with **ordered keyword rules**. No AI model is used, so the decision is predictable and easy to explain.
+* Order: compare → timestamp → lecture → document → summary → concept (default).
+* `comparedTerms()` uses two regular expressions to extract both sides of "compare A and B", "difference between A and B" and "A vs B".
+
+### 5.3 Retrieval service (`RetrievalService`)
+* Calls Spring AI `VectorStore.similaritySearch(SearchRequest)`.
+* `SearchRequest.builder()` sets `query`, `topK` (6, from `courseassist.retrieval.top-k`) and
+  `similarityThreshold` (0.45). Chunks below the threshold are not returned, so irrelevant text is never sent to the model.
+* **Mandatory course filter:** every search has `courseId == <selected course>`, built with the type-safe
+  `FilterExpressionBuilder` (not by joining strings), so a search can never see another course.
+* Source-type filters are added with `b.and(...)`: `sourceType == LECTURE_TRANSCRIPT` or `COURSE_DOCUMENT`.
+* `RetrievedChunk` is a record with typed getters (`documentName()`, `timestamp()`, `lectureNumber()` ...),
+  so the rest of the code never reads raw metadata keys.
+
+### 5.4 Source references (`SourceReference`)
+* One record for every source shown to the student:
+  * transcript: lecture number, lecture title, timestamp, transcript file name;
+  * document: document name, section heading, page number;
+  * both: a shortened excerpt (about 320 characters) and the similarity score.
+* Fields that do not apply are `null`. Nothing is guessed: a missing timestamp stays missing.
+
+### 5.5 Tests (`QueryIntentClassifierTest`, 14 test cases)
+* All six intents, including the trickier wording ("Where is ... explained?" → lecture, "Explain from the
+  course materials ..." → concept, not document).
+* Comparison term extraction for "compare X and Y" and "difference between X and Y".
+* Result after this step: `Tests run: 52, Failures: 0, Errors: 0`.
