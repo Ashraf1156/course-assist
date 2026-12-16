@@ -441,7 +441,8 @@ As requested, it is deliberately plain: a white page, no gradients, no framework
 * All diagrams are **Mermaid** text inside Markdown, so they render on GitHub without image files.
 
 ### 8.2 Checks in this step
-* Re-read every Mermaid block for the diagram syntax used (flowchart, sequenceDiagram, erDiagram).
+* The diagrams are written in Mermaid syntax (flowchart, sequenceDiagram, erDiagram). They were **not rendered
+  locally**; GitHub renders them when the file is viewed. If one shows as plain text, that block needs a syntax fix.
 * Confirmed every endpoint listed in `EXPLAIN.md` exists in a controller (`CourseController`,
   `DocumentController`, `LectureController`, `ChatController`).
 
