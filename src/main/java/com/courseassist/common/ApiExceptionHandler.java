@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
@@ -45,6 +46,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DocumentReadException.class)
     ProblemDetail handleUnreadableDocument(DocumentReadException ex) {
         return problem(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
+    }
+
+    /** Ollama (or the database) cannot be reached: the request is fine, the service is not available right now. */
+    @ExceptionHandler(ResourceAccessException.class)
+    ProblemDetail handleUnreachableService(ResourceAccessException ex) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE,
+                "A required service is not reachable. Check that Ollama and PostgreSQL are running. (" + ex.getMessage() + ")");
     }
 
     private static ProblemDetail problem(HttpStatus status, String detail) {

@@ -323,3 +323,68 @@ Null values are **never** written (the metadata map only gets keys that have a v
   course materials ..." → concept, not document).
 * Comparison term extraction for "compare X and Y" and "difference between X and Y".
 * Result after this step: `Tests run: 52, Failures: 0, Errors: 0`.
+
+---
+
+## Step 6 – Answers with sources: the chat API
+
+**Goal:** `POST /api/courses/{courseId}/ask` returns an answer, the detected query type and every source
+used, and never answers from outside knowledge.
+
+### 6.1 Request and response
+```json
+POST /api/courses/{courseId}/ask
+{ "question": "In which lecture is attention explained?" }
+
+200 OK
+{
+  "intent": "FIND_LECTURE",
+  "answer": "The topic is discussed in:\n- Lecture 2.1 'What is attention' at 02:15 (file step-01-attention.vtt)\n...",
+  "sources": [ { "sourceType": "LECTURE_TRANSCRIPT", "documentName": "...", "lectureNumber": "2.1",
+                 "lectureTitle": "What is attention", "timestamp": "02:15", "transcriptFile": "...",
+                 "excerpt": "...", "score": 0.83 } ],
+  "notice": null
+}
+```
+The request is a record `ChatDtos.AskRequest` with `@NotBlank @Size(max = 1000)`.
+
+### 6.2 The flow inside `ChatService.ask()`
+1. `courseService.getCourse(courseId)` – unknown course → 404.
+2. `QueryIntentClassifier.classify(question)` → one of the six intents (step 5).
+3. `RetrievalService.retrieve(courseId, question, intent)` → chunks of **this course only**.
+4. **No chunk?** The answer is the fixed sentence "The uploaded course materials do not contain information…"
+   with a `notice`. **The model is not called**, so it cannot make something up.
+5. Choose the answer method by intent:
+   * `FIND_LECTURE`, `LOCATE_TIMESTAMP`, `FIND_DOCUMENTS` → `LocationAnswerFormatter` writes the answer
+     **from the metadata**, without the model. Lecture numbers, titles and timestamps are exactly the stored values.
+     If no transcript matches, the answer says so and lists the documents instead.
+   * `CONCEPT_EXPLANATION`, `SUMMARIZE_TOPIC`, `COMPARE_CONCEPTS` → the **Ollama chat model** (step 6.3).
+6. Build `SourceReference`s from the same chunks and return them with the answer.
+
+### 6.3 Calling the model with Spring AI `ChatClient`
+* `ChatClient.Builder` is injected (auto-configured by Spring AI for the Ollama chat model `gemma4:12b`).
+  `chatClientBuilder.build()` runs once, in the constructor.
+* Call: `chatClient.prompt().system(SYSTEM).user(userMessage).call().content()`.
+* `ChatPrompts.SYSTEM` tells the model to:
+  * use **only** the numbered excerpts,
+  * say the exact sentence above when the excerpts do not contain the answer,
+  * refer to excerpts as `[S1]`, `[S2]` ...,
+  * never invent lecture numbers, titles, document names, pages or timestamps.
+* `ChatPrompts.context()` numbers the excerpts and labels each one, for example
+  `[S1] Lecture transcript, lecture 2.1 'What is attention', at 02:15 (file step-01-attention.vtt)`.
+  The labels are the same as the sources in the response, so the student can match them.
+* For `COMPARE_CONCEPTS` all retrieved chunks are sent (both sides); for other intents at most 8.
+
+### 6.4 Controller and errors
+* `ChatController` – `POST /api/courses/{courseId}/ask`.
+* Ollama or PostgreSQL unreachable → `ResourceAccessException` → **503** with a message to check the services
+  (`ApiExceptionHandler`).
+
+### 6.5 Tests
+* `ChatServiceTest` (4 tests):
+  * no chunks → the fixed message, and **`verify(chatClient, never()).prompt()`** (the model was not called);
+  * a lecture question → the answer is built from metadata, with lecture 2.1, title and timestamp, and no model call;
+  * a concept question → the model is called (Mockito deep stubs of the fluent `ChatClient` API) and the
+    returned text and the document source are checked;
+  * the excerpt label for a transcript names lecture, title, time and file.
+* Result after this step: `Tests run: 56, Failures: 0, Errors: 0`.
