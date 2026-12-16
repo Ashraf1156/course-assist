@@ -19,8 +19,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * Optional start-up importer. When {@code courseassist.import.path} is set, every supported file in
- * that folder is ingested into the course named by {@code courseassist.import.course-name}.
+ * Optional start-up importer. When {@code courseassist.importer.path} is set, every supported file in
+ * that folder is ingested into the course named by {@code courseassist.importer.course-name}.
  *
  * <p>Lecture numbers come from the folder layout, which is how the AI-901 caption export is organised:
  * <pre>
@@ -55,7 +55,7 @@ public class CourseImportRunner implements ApplicationRunner {
         }
         Path root = Path.of(folder);
         if (!Files.isDirectory(root)) {
-            throw new IllegalStateException("courseassist.import.path is not a folder: " + root);
+            throw new IllegalStateException("courseassist.importer.path is not a folder: " + root);
         }
 
         String courseName = properties.importer().courseName();

@@ -268,6 +268,9 @@ Null values are **never** written (the metadata map only gets keys that have a v
 * Lecture number from the folder layout: `section02/step-01-…` → `2.1`.
 * Already-imported files are skipped by the checksum, so running it again is safe.
 * One failing file is logged and the rest continue.
+> **Correction found in the first real run:** the settings were bound under `courseassist.import`, but the
+> record component is named `importer`, so the binding was null and start-up failed with a NullPointerException.
+> The YAML key is now `courseassist.importer` (and the log text matches). The fix is in the step 4 fix commit.
 
 ### 4.8 Endpoints added in this step
 * `POST /api/courses/{courseId}/documents` – multipart form: `file` (required), `sourceType` (optional),
@@ -476,7 +479,11 @@ As requested, it is deliberately plain: a white page, no gradients, no framework
 4. Optional: set `COURSE_IMPORT_PATH` to the caption folder to load the course on start-up.
 5. Open `http://localhost:8080`.
 
-### 8.5 Not yet verified end to end
-The unit tests cover the logic. A full run needs the pgvector container and the `nomic-embed-text` model,
-which were not started while this was built. The first run should check: upload of one VTT file, a question
-about it, and the sources shown. Any problem found there is a configuration or prompt-tuning issue.
+### 8.5 End-to-end run (first real run)
+* Pulled `pgvector/pgvector:pg17` and `nomic-embed-text`. `docker compose up` started the database, which reported healthy on port 5433.
+* The first start failed: PostgreSQL rejected the JVM time zone `Asia/Calcutta`, which the JDBC driver sends on connect.
+  The fix sets the JVM default to UTC in `CourseAssistApplication.main` (step 1 fix commit).
+* The second start failed with the importer binding bug described in section 4.7 (step 4 fix commit).
+* After both fixes, the importer loaded all 60 files: the PDF and 59 VTT files, 0 failed, 0 skipped.
+* Sample questions: "What is responsible AI?" gave a concept answer citing lecture 7.1 with an excerpt. "Which lecture covers what is Microsoft Foundry?" listed lectures 5.1 to 5.4 with timestamps. "What is the capital of France?" was answered from the course PDF, which contains that sentence on a slide.
+* Not yet confirmed: "What is at 00:01 in the lecture about large language models?" returned an empty response within the client timeout. Its cause has not been checked.

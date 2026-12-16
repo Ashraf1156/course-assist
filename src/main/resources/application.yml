@@ -54,7 +54,7 @@ courseassist:
     overlap-chars: 150
     # Transcript chunks grow until they reach this size, then end on a sentence boundary.
     transcript-target-chars: 900
-  import:
+  importer:
     # Optional: folder to import on start-up (leave empty to disable).
     path: ${COURSE_IMPORT_PATH:}
     course-name: ${COURSE_IMPORT_NAME:Azure AI Fundamentals (AI-901)}
