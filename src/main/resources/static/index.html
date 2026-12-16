@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CourseAssist AI</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+    <h1>CourseAssist AI</h1>
+    <button id="theme-toggle" type="button" aria-label="Toggle dark mode">Dark mode</button>
+</header>
+
+<main>
+    <section class="panel">
+        <h2>1. Course</h2>
+        <div class="row">
+            <label for="course-select">Selected course</label>
+            <select id="course-select"></select>
+        </div>
+        <details>
+            <summary>Create a new course</summary>
+            <form id="course-form" class="stack">
+                <input id="course-name" type="text" placeholder="Course name" required maxlength="200">
+                <input id="course-code" type="text" placeholder="Code (optional)" maxlength="50">
+                <button type="submit">Create course</button>
+            </form>
+        </details>
+        <p id="course-message" class="message" role="status"></p>
+    </section>
+
+    <section class="panel">
+        <h2>2. Upload course documents and lecture transcripts</h2>
+        <p class="hint">Documents: PDF, DOCX, TXT, MD. Transcripts: VTT, SRT, TXT, MD.</p>
+        <form id="upload-form" class="stack">
+            <input id="file" type="file" required
+                   accept=".pdf,.docx,.txt,.md,.vtt,.srt">
+            <label for="source-type">Type</label>
+            <select id="source-type">
+                <option value="">Detect from file type</option>
+                <option value="COURSE_DOCUMENT">Course document</option>
+                <option value="LECTURE_TRANSCRIPT">Lecture transcript</option>
+            </select>
+            <input id="lecture-number" type="text" placeholder="Lecture number, e.g. 2.1 (transcripts)" maxlength="20">
+            <input id="lecture-title" type="text" placeholder="Lecture title (transcripts, optional)" maxlength="300">
+            <button type="submit">Upload and index</button>
+        </form>
+        <p id="upload-message" class="message" role="status"></p>
+
+        <h3>Uploaded files</h3>
+        <ul id="document-list" class="plain-list"></ul>
+
+        <h3>Lectures</h3>
+        <ul id="lecture-list" class="plain-list"></ul>
+    </section>
+
+    <section class="panel">
+        <h2>3. Ask a question</h2>
+        <form id="ask-form" class="stack">
+            <textarea id="question" rows="3" required maxlength="1000"
+                      placeholder="For example: In which lecture is attention explained?"></textarea>
+            <button type="submit">Ask</button>
+        </form>
+        <p id="ask-message" class="message" role="status"></p>
+        <div id="answer" class="answer" hidden>
+            <p class="intent" id="answer-intent"></p>
+            <p id="answer-text" class="answer-text"></p>
+            <p id="answer-notice" class="notice" hidden></p>
+            <h3>Sources</h3>
+            <ol id="answer-sources" class="sources"></ol>
+        </div>
+    </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

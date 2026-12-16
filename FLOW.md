@@ -388,3 +388,40 @@ The request is a record `ChatDtos.AskRequest` with `@NotBlank @Size(max = 1000)`
     returned text and the document source are checked;
   * the excerpt label for a transcript names lecture, title, time and file.
 * Result after this step: `Tests run: 56, Failures: 0, Errors: 0`.
+
+---
+
+## Step 7 – Basic front end (white background, dark mode)
+
+**Goal:** a simple page to create a course, upload files, ask questions and read the sources.
+As requested, it is deliberately plain: a white page, no gradients, no framework and no build step.
+
+### 7.1 Where the files are
+* `src/main/resources/static/index.html` – the page structure. Spring Boot serves everything in `static/`
+  automatically, so `http://localhost:8080/` opens the page with no controller code.
+* `src/main/resources/static/styles.css` – colours and layout. Colours are **CSS custom properties**
+  (`--bg`, `--text`, `--panel` ...). The dark theme only overrides these variables under
+  `:root[data-theme="dark"]`, so the rest of the CSS does not change.
+* `src/main/resources/static/app.js` – calls the REST API with the browser `fetch` function.
+
+### 7.2 Dark mode
+* On first visit the theme follows the operating system (`prefers-color-scheme`).
+* The button "Dark mode / Light mode" stores the choice in `localStorage`, so it is remembered.
+* The attribute `data-theme` on the `<html>` element is the only switch.
+
+### 7.3 What the page does
+1. **Course**: choose an existing course, or create one (`POST /api/courses`).
+2. **Upload**: pick a file. The type is detected from the extension, or chosen by hand. For a transcript you
+   can type the lecture number and title. The page shows the number of chunks that were indexed.
+3. **Files and lectures** of the selected course are listed (`GET .../documents`, `GET .../lectures`).
+4. **Ask**: the question is sent to `POST /api/courses/{id}/ask`. The page shows the query type, the answer,
+   a notice when the materials do not contain the answer, and the sources: lecture number, title,
+   timestamp and file for transcripts; document, section and page for documents, with the excerpt.
+
+### 7.4 Error display
+* The API returns RFC 9457 problem details (`detail` field). `app.js` shows that message in red,
+  so the student sees "The file has already been uploaded to this course" instead of a generic error.
+
+### 7.5 Checks done
+* `node --check app.js` – JavaScript syntax is valid.
+* `mvn package` – the application jar is built (`target/courseassist-ai-0.1.0.jar`).
