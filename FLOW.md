@@ -446,9 +446,10 @@ As requested, it is deliberately plain: a white page, no gradients, no framework
 > that looks like a course assistant: a top bar with the title and the dark-mode toggle, a conversation area, and a
 > message box at the bottom. Questions appear on the right, answers on the left, and each answer has a collapsible
 > "Sources" list. Enter sends a question and Shift+Enter adds a new line. The page uses the first course the server
-> returns. A later change removed the sidebar, so the page no longer has controls for creating courses or uploading
-> materials. Those actions still exist in the REST API (`/api/courses`). The page uses no framework and no gradients,
-> and it supports light and dark mode.
+> returns. A later change removed the sidebar from the chat page. Course creation, uploads and the list of indexed
+> materials moved to a separate page, `manage.html` (script `manage.js`), linked from the top bar as "Manage materials".
+> The chat page stays focused on questions. The page uses no framework and no gradients, and it supports light and
+> dark mode.
 
 ## Step 8 – Documentation and run guide
 
