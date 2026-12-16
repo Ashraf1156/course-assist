@@ -425,3 +425,46 @@ As requested, it is deliberately plain: a white page, no gradients, no framework
 ### 7.5 Checks done
 * `node --check app.js` – JavaScript syntax is valid.
 * `mvn package` – the application jar is built (`target/courseassist-ai-0.1.0.jar`).
+
+---
+
+## Step 8 – Documentation and run guide
+
+**Goal:** a reader who has never seen the code can understand the design, the flows and how to run it.
+
+### 8.1 Files added
+* `EXPLAIN.md` – what the project does, the technology stack and the reasons for each choice, the
+  architecture diagram, the package structure, the data model (ER diagram), the ingestion sequence,
+  the question-answering sequence, the decision diagram for query types, source attribution, the design
+  decisions for the interview, the API table, limitations, and how to run.
+* `FLOW.md` (this file) – the build steps in order, one section per commit.
+* All diagrams are **Mermaid** text inside Markdown, so they render on GitHub without image files.
+
+### 8.2 Checks in this step
+* Re-read every Mermaid block for the diagram syntax used (flowchart, sequenceDiagram, erDiagram).
+* Confirmed every endpoint listed in `EXPLAIN.md` exists in a controller (`CourseController`,
+  `DocumentController`, `LectureController`, `ChatController`).
+
+### 8.3 How the project was built and tested
+| Step | Commit message starts with | Tests after this step |
+|---|---|---|
+| 1 | `Step 1:` | compile only |
+| 2 | `Step 2:` | 3 |
+| 3 | `Step 3:` | 17 |
+| 4 | `Step 4:` | 38 |
+| 5 | `Step 5:` | 52 |
+| 6 | `Step 6:` | 56 |
+| 7 | `Step 7:` | 56 (front end checked with `node --check`) |
+| 8 | `Step 8:` | 56 |
+
+### 8.4 Running it (summary; full steps in EXPLAIN.md section 13)
+1. `docker compose up -d` – PostgreSQL 17 with pgvector on port 5433.
+2. `ollama pull gemma4:12b` and `ollama pull nomic-embed-text` – the chat and embedding models.
+3. `mvn spring-boot:run` – starts on port 8080. Flyway creates the tables; Spring AI creates `vector_store`.
+4. Optional: set `COURSE_IMPORT_PATH` to the caption folder to load the course on start-up.
+5. Open `http://localhost:8080`.
+
+### 8.5 Not yet verified end to end
+The unit tests cover the logic. A full run needs the pgvector container and the `nomic-embed-text` model,
+which were not started while this was built. The first run should check: upload of one VTT file, a question
+about it, and the sources shown. Any problem found there is a configuration or prompt-tuning issue.
