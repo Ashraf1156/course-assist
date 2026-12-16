@@ -133,3 +133,48 @@ later searches, so this is the foundation.
 * `CourseServiceTest` – JUnit 5 + Mockito (`@ExtendWith(MockitoExtension.class)`), the repository is a
   mock. Three tests: trimming and blank-to-null, duplicate rejection, missing-course error.
 * Result: `Tests run: 3, Failures: 0, Errors: 0`.
+
+---
+
+## Step 3 – Read every supported file format (parsers)
+
+**Goal:** turn each uploaded file into plain text that keeps its structure. Headings, PDF pages and
+subtitle time codes are kept, because the later steps need them for source attribution.
+
+### 3.1 Why a strategy interface?
+* `CourseDocumentParser` (for PDF, DOCX, TXT, MD) and `TranscriptParser` (for VTT, SRT, TXT, MD) are
+  **interfaces**. Each format has its own class that implements the interface.
+* The ingestion code calls only the interface, so adding a new format means adding one class.
+  Nothing else changes (the **Strategy pattern**).
+* Every parser is a Spring `@Component`. Spring finds it at start-up, and it can be injected anywhere.
+
+### 3.2 Output records (plain Java `record`s)
+* `ParsedSection(heading, pageNumber, text)` – a part of a course document with its location.
+* `TranscriptCue(start, end, text)` – one subtitle cue. For TXT/MD transcripts `start` and `end` are `null`.
+  The record method `isTimed()` tells the two cases apart.
+* Records are immutable and generate `equals`, `hashCode` and getters, so they are short to write and safe to share.
+
+### 3.3 The parsers
+| Class | Format | How structure is kept |
+|---|---|---|
+| `PdfDocumentParser` | PDF (Apache **PDFBox** 3.0.8) | One section per page. The first short line of the page becomes the heading, otherwise `Page N`. The page number is stored. |
+| `DocxDocumentParser` | DOCX (Apache **POI** 5.5.1, `XWPFDocument`) | Paragraphs whose style is `Heading1..n` or `Title` start a new section. |
+| `PlainTextDocumentParser` | TXT, MD | Markdown `#` headings start sections. Plain text is one section without a heading. |
+| `SubtitleTranscriptParser` | VTT, SRT | Each cue keeps its start and end time. `NOTE`, `WEBVTT` header and cue numbers are skipped. Tags like `<c>` are removed. |
+| `PlainTextTranscriptParser` | TXT, MD transcripts | Each paragraph is an untimed cue. A Markdown heading ends the paragraph above it. |
+
+### 3.4 Helper classes
+* `TimeCodes` – parses `00:02.730` (VTT) and `00:00:02,730` (SRT) into a Java `Duration`, and formats
+  it for people as `02:15` (or `1:02:15` after one hour). The timestamp is shown to the student in this format.
+* `DocumentReadException` – a corrupt file is reported as a clear error, not as a crash.
+
+### 3.5 Tests (`ParsersTest`, 14 tests)
+* Time codes: VTT, SRT, short milliseconds, formatting, invalid input.
+* VTT with a `NOTE` block and inline tags; SRT with multi-line text and an HTML entity.
+* TXT/MD: Markdown headings, plain text, transcript paragraphs.
+* PDF and DOCX files are **generated in memory** inside the test (PDFBox and POI write them), so no
+  binary test files are stored in Git.
+* A corrupt PDF must raise `DocumentReadException`.
+* A bug was found by the test "heading directly under a paragraph": the heading was merged into the
+  paragraph below. The fix ends the paragraph at a heading. Result: `Tests run: 17, Failures: 0, Errors: 0`
+  (the 3 course tests and these 14).
