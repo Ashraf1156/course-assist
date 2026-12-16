@@ -18,5 +18,41 @@ services:
       timeout: 3s
       retries: 10
 
+  # Ollama runs the chat model and the embedding model. The GPU is used when Docker can see one.
+  # Models are stored in OLLAMA_MODELS_DIR on the host. Leave it unset for an empty named volume
+  # (the models then have to be pulled), or point it at an existing Ollama folder to reuse the models.
+  ollama:
+    image: ollama/ollama
+    container_name: courseassist-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ${OLLAMA_MODELS_DIR:-courseassist-ollama}:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # The Spring Boot backend. It talks to the other two services by their names on the Docker network.
+  app:
+    build: .
+    container_name: courseassist-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/courseassist
+      DB_USERNAME: courseassist
+      DB_PASSWORD: courseassist
+      OLLAMA_BASE_URL: http://ollama:11434
+    ports:
+      - "8080:8080"
+
 volumes:
   courseassist-pgdata:
+  courseassist-ollama:

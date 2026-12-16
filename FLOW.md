@@ -468,6 +468,12 @@ As requested, it is deliberately plain: a white page, no gradients, no framework
 > (with acronyms such as AI and RLHF) when the answer is written. The stored titles are not changed, so existing data
 > does not need re-importing.
 
+> **Deployment:** the whole stack runs in Docker Compose: `postgres` (pgvector), `ollama` (the models, on the GPU when
+> Docker can use it) and `app` (the Spring Boot backend). The `Dockerfile` builds the jar in a Maven stage and runs it
+> on a Java 21 runtime as a non-root user. Inside the Compose network the app reaches the database at `postgres:5432`
+> and Ollama at `ollama:11434`. The models live in a named volume, or in the folder set by `OLLAMA_MODELS_DIR`, so an
+> existing Ollama model folder can be reused without downloading the models again.
+
 ## Step 8 – Documentation and run guide
 
 **Goal:** a reader who has never seen the code can understand the design, the flows and how to run it.
