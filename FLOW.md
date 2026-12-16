@@ -91,6 +91,11 @@ later searches, so this is the foundation.
 * The vector table `vector_store` is **not** in this file. Spring AI creates it at start-up
   (`spring.ai.vectorstore.pgvector.initialize-schema=true`).
 
+> **Correction found in review (step 2 fix commit):** the first version declared `content_sha256` as
+> `CHAR(64)`. The entity maps the field to `String` (a `VARCHAR`), and with `ddl-auto: validate` Hibernate
+> rejects a column whose type does not match, so the application would not start. The column is now
+> `VARCHAR(64)`. Lesson: when Hibernate validates the schema, the Java type and the SQL type must match exactly.
+
 ### 2.2 JPA entities (Spring Data JPA / Hibernate)
 * `course/Course.java` – `@Entity` mapped to `courses`. `@GeneratedValue(strategy = UUID)` creates the id.
 * `lecture/Lecture.java` – `@ManyToOne` to `Course` (lazy loading) with a `@JoinColumn`.

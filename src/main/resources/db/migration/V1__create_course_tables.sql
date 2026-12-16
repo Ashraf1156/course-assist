@@ -27,7 +27,7 @@ CREATE TABLE course_documents (
     file_name      VARCHAR(300) NOT NULL,
     source_type    VARCHAR(30)  NOT NULL,
     file_format    VARCHAR(10)  NOT NULL,
-    content_sha256 CHAR(64)     NOT NULL,
+    content_sha256 VARCHAR(64)  NOT NULL,
     chunk_count    INTEGER      NOT NULL DEFAULT 0,
     uploaded_at    TIMESTAMPTZ  NOT NULL,
     -- the same file cannot be ingested twice into the same course
