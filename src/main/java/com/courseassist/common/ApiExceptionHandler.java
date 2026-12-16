@@ -2,6 +2,8 @@ package com.courseassist.common;
 
 import com.courseassist.course.CourseNotFoundException;
 import com.courseassist.course.DuplicateCourseException;
+import com.courseassist.ingestion.IngestionExceptions;
+import com.courseassist.ingestion.parse.DocumentReadException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -21,11 +23,31 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(CourseNotFoundException.class)
     ProblemDetail handleCourseNotFound(CourseNotFoundException ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        return problem(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
     @ExceptionHandler(DuplicateCourseException.class)
     ProblemDetail handleDuplicateCourse(DuplicateCourseException ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        return problem(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(IngestionExceptions.DuplicateDocument.class)
+    ProblemDetail handleDuplicateDocument(IngestionExceptions.DuplicateDocument ex) {
+        return problem(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler({IngestionExceptions.UnsupportedFormat.class, IngestionExceptions.UploadRejected.class})
+    ProblemDetail handleRejectedUpload(RuntimeException ex) {
+        return problem(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    /** The file has the right extension but its content cannot be read (corrupt PDF, broken DOCX ...). */
+    @ExceptionHandler(DocumentReadException.class)
+    ProblemDetail handleUnreadableDocument(DocumentReadException ex) {
+        return problem(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
+    }
+
+    private static ProblemDetail problem(HttpStatus status, String detail) {
+        return ProblemDetail.forStatusAndDetail(status, detail);
     }
 }
