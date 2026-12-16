@@ -11,7 +11,8 @@ services:
     ports:
       - "5433:5432"
     volumes:
-      - courseassist-pgdata:/var/lib/postgresql/data
+      # PGDATA_DIR (see .env) keeps the database files on a chosen drive. Unset, a Docker volume is used.
+      - ${PGDATA_DIR:-courseassist-pgdata}:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U courseassist -d courseassist"]
       interval: 5s
@@ -27,7 +28,7 @@ services:
     ports:
       - "11434:11434"
     volumes:
-      - ${OLLAMA_MODELS_DIR:-courseassist-ollama}:/root/.ollama
+      - ${OLLAMA_MODELS_DIR:-courseassist-ollama}:/root/.ollama/models
     deploy:
       resources:
         reservations:
@@ -40,6 +41,8 @@ services:
   app:
     build: .
     container_name: courseassist-app
+    # On a first start the database can accept a health check before it is ready for clients, so retry.
+    restart: on-failure
     depends_on:
       postgres:
         condition: service_healthy
@@ -50,6 +53,10 @@ services:
       DB_USERNAME: courseassist
       DB_PASSWORD: courseassist
       OLLAMA_BASE_URL: http://ollama:11434
+      # The captions folder is mounted read-only below. Set COURSE_IMPORT_PATH to empty to skip the import.
+      COURSE_IMPORT_PATH: ${COURSE_IMPORT_PATH:-/imports}
+    volumes:
+      - ${CAPTIONS_DIR:-./captions-none}:/imports:ro
     ports:
       - "8080:8080"
 
