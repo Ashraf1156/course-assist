@@ -11,5 +11,5 @@ public interface LectureRepository extends JpaRepository<Lecture, UUID> {
 
     List<Lecture> findByCourseIdOrderByLectureNumberAsc(UUID courseId);
 
-    Optional<Lecture> findByCourseIdAndLectureNumber(UUID courseId, String lectureNumber);
+    Optional<Lecture> findByCourseIdAndLectureNumberAndTitle(UUID courseId, String lectureNumber, String title);
 }
