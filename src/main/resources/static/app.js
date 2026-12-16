@@ -1,4 +1,4 @@
-// CourseAssist AI front end: plain JavaScript that calls the REST API. No framework, no build step.
+// CourseAssist AI chat: plain JavaScript that calls the REST API. No framework, no build step.
 (function () {
     const api = (path) => `/api/courses${path}`;
 
@@ -6,36 +6,19 @@
     const thread = el("thread");
     const askForm = el("ask-form");
     const questionBox = el("question");
-    const sendButton = askForm.querySelector("button");
+    const sendButton = askForm.querySelector(".send");
 
     // The course the chat talks to: the first course the server returns.
     let courseId = null;
 
-    // ---------- theme (light / dark) ----------
-    const themeButton = el("theme-toggle");
-
-    function applyTheme(theme) {
-        document.documentElement.setAttribute("data-theme", theme);
-        themeButton.textContent = theme === "dark" ? "Light mode" : "Dark mode";
-    }
-
-    function initialTheme() {
-        const saved = localStorage.getItem("courseassist-theme");
-        if (saved === "light" || saved === "dark") {
-            return saved;
-        }
-        // The codeitsu theme is dark, so dark is the default.
-        return "dark";
-    }
-
-    themeButton.addEventListener("click", () => {
-        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-        localStorage.setItem("courseassist-theme", next);
-        applyTheme(next);
-    });
-    applyTheme(initialTheme());
-
     // ---------- helpers ----------
+    function element(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+    }
+
     async function readJson(response) {
         const body = await response.json().catch(() => ({}));
         if (!response.ok) {
@@ -45,49 +28,52 @@
         return body;
     }
 
-    function element(tag, className, text) {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text !== undefined) node.textContent = text;
-        return node;
-    }
-
-    function showError(text) {
+    function showStatus(text, isError) {
         const node = el("ask-message");
         node.textContent = text;
-        node.classList.toggle("error", Boolean(text));
+        node.classList.toggle("error", Boolean(isError));
     }
-
-    async function loadCourse() {
-        const courses = await readJson(await fetch(api("")));
-        courseId = courses.length > 0 ? courses[0].id : null;
-        if (!courseId) {
-            showError("No course has been created yet.");
-        }
-    }
-
-    // ---------- chat thread ----------
-    const INTENT_LABELS = {
-        CONCEPT_EXPLANATION: "Concept explanation",
-        FIND_LECTURE: "Finding a lecture",
-        LOCATE_TIMESTAMP: "Locating a timestamp",
-        SUMMARIZE_TOPIC: "Summary",
-        COMPARE_CONCEPTS: "Comparison",
-        FIND_DOCUMENTS: "Finding documents"
-    };
 
     function scrollToEnd() {
         thread.scrollTop = thread.scrollHeight;
     }
 
-    function addMessage(role, build) {
+    function removeEmptyState() {
         const empty = el("empty-state");
         if (empty && empty.parentNode === thread) {
-            thread.removeChild(empty);
+            empty.remove();
         }
-        const row = element("div", `message-row ${role}`);
+    }
+
+    // ---------- course ----------
+    async function loadCourse() {
+        const courses = await readJson(await fetch(api("")));
+        if (courses.length === 0) {
+            showStatus("No course has been created yet.", true);
+            return;
+        }
+        courseId = courses[0].id;
+        el("course-name").textContent = courses[0].code
+            ? `${courses[0].name} (${courses[0].code})`
+            : courses[0].name;
+    }
+
+    // ---------- messages ----------
+    function addUserMessage(question) {
+        removeEmptyState();
+        const row = element("div", "message-row user");
+        row.appendChild(element("div", "bubble", question));
+        thread.appendChild(row);
+        scrollToEnd();
+    }
+
+    function addPendingMessage() {
+        const row = element("div", "message-row assistant");
         const bubble = element("div", "bubble");
-        build(bubble);
+        const dots = element("div", "thinking");
+        dots.setAttribute("aria-label", "Searching the course materials");
+        dots.append(element("span"), element("span"), element("span"));
+        bubble.appendChild(dots);
         row.appendChild(bubble);
         thread.appendChild(row);
         scrollToEnd();
@@ -97,33 +83,42 @@
     function sourceLine(source) {
         const parts = [];
         if (source.sourceType === "LECTURE_TRANSCRIPT") {
-            parts.push("Transcript");
-            if (source.lectureNumber) parts.push(`lecture ${source.lectureNumber}`);
+            if (source.lectureNumber) parts.push(`Lecture ${source.lectureNumber}`);
             if (source.lectureTitle) parts.push(`"${source.lectureTitle}"`);
             if (source.timestamp) parts.push(`at ${source.timestamp}`);
-            parts.push(`file ${source.transcriptFile}`);
+            if (parts.length === 0) parts.push(source.transcriptFile);
         } else {
-            parts.push(`Document ${source.documentName}`);
+            parts.push(source.documentName);
             if (source.sectionHeading) parts.push(`section "${source.sectionHeading}"`);
             if (source.pageNumber) parts.push(`page ${source.pageNumber}`);
         }
         return parts.join(" · ");
     }
 
+    // The model marks sources in its text as [S1], [S2, S3]. The Sources list below shows them, so the
+    // markers are removed from the answer shown to students.
+    function cleanAnswer(text) {
+        return text
+            .replace(/\s*\[S\d+(?:\s*,\s*S\d+)*\]/g, "")
+            .replace(/\s+([.,;:!?])/g, "$1")
+            .trim();
+    }
+
     function renderAnswer(bubble, result) {
-        bubble.appendChild(element("p", "intent", `Query type: ${INTENT_LABELS[result.intent] || result.intent}`));
-        bubble.appendChild(element("div", null, result.answer));
+        bubble.textContent = "";
+        bubble.appendChild(element("div", "answer", cleanAnswer(result.answer)));
         if (result.notice) {
             bubble.appendChild(element("p", "notice", result.notice));
         }
 
+        if (result.sources.length === 0) {
+            bubble.appendChild(element("p", "muted", "No sources were found in the course materials."));
+            return;
+        }
+
         const details = element("details", "sources");
-        details.open = result.sources.length > 0;
         details.appendChild(element("summary", null, `Sources (${result.sources.length})`));
         const list = element("ol");
-        if (result.sources.length === 0) {
-            list.appendChild(element("li", "muted", "No sources."));
-        }
         result.sources.forEach((source) => {
             const item = element("li");
             item.appendChild(element("div", "source-line", sourceLine(source)));
@@ -135,24 +130,22 @@
     }
 
     // ---------- ask ----------
-    async function ask() {
-        const question = questionBox.value.trim();
+    async function ask(question) {
+        question = question.trim();
         if (!courseId) {
-            showError("No course has been created yet.");
+            showStatus("No course has been created yet.", true);
             return;
         }
         if (!question) {
             return;
         }
 
-        addMessage("user", (bubble) => bubble.textContent = question);
+        addUserMessage(question);
         questionBox.value = "";
-        questionBox.style.height = "";
-        const pending = addMessage("assistant", (bubble) => {
-            bubble.appendChild(element("p", "thinking", "Searching the course materials…"));
-        });
-        showError("");
+        resizeBox();
+        showStatus("");
         sendButton.disabled = true;
+        const pending = addPendingMessage();
 
         try {
             const result = await readJson(await fetch(api(`/${courseId}/ask`), {
@@ -160,35 +153,43 @@
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ question })
             }));
-            const bubble = pending.querySelector(".bubble");
-            bubble.innerHTML = "";
-            renderAnswer(bubble, result);
+            renderAnswer(pending.querySelector(".bubble"), result);
         } catch (error) {
             pending.remove();
-            showError(error.message);
+            showStatus(error.message, true);
         } finally {
             sendButton.disabled = false;
             scrollToEnd();
+            questionBox.focus();
         }
     }
 
     askForm.addEventListener("submit", (event) => {
         event.preventDefault();
-        ask();
+        ask(questionBox.value);
     });
 
     // Enter sends the question; Shift+Enter adds a new line.
     questionBox.addEventListener("keydown", (event) => {
         if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
             event.preventDefault();
-            ask();
+            ask(questionBox.value);
         }
     });
 
-    questionBox.addEventListener("input", () => {
-        questionBox.style.height = "auto";
-        questionBox.style.height = `${Math.min(questionBox.scrollHeight, 160)}px`;
+    // Suggested questions fill the chat and are sent straight away.
+    thread.addEventListener("click", (event) => {
+        const chip = event.target.closest(".chip");
+        if (chip) {
+            ask(chip.textContent);
+        }
     });
 
-    loadCourse().catch((error) => showError(error.message));
+    function resizeBox() {
+        questionBox.style.height = "auto";
+        questionBox.style.height = `${Math.min(questionBox.scrollHeight, 180)}px`;
+    }
+    questionBox.addEventListener("input", resizeBox);
+
+    loadCourse().catch((error) => showStatus(error.message, true));
 })();

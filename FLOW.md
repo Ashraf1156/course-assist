@@ -457,6 +457,11 @@ As requested, it is deliberately plain: a white page, no gradients, no framework
 > light mode the logo is shown as a dark silhouette, because its lettering is white. The site's gradient glows were
 > left out, so the page stays flat.
 
+> **Answer display:** the model writes source markers such as `[S1]` and `[S2]` into its answer. The Sources list
+> already shows those sources, so the page removes the markers from the displayed answer (`cleanAnswer` in `app.js`),
+> and the query-type badge was removed. Sources are collapsed by default, so students read the answer first.
+> The backend still sends the markers, so the prompt could be changed later to stop them at the source.
+
 ## Step 8 – Documentation and run guide
 
 **Goal:** a reader who has never seen the code can understand the design, the flows and how to run it.
