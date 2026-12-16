@@ -57,7 +57,7 @@ class ChatServiceTest {
 
         assertThat(response.intent()).isEqualTo(QueryIntent.FIND_LECTURE);
         assertThat(response.answer())
-                .isEqualTo("The topic is discussed in:\n- Lecture 2.1 'What Is Attention' at 02:15\n"
+                .isEqualTo("The topic is discussed in:\n- Lecture 2.1 'What Is Attention'\n"
                         + "Open a source below to read the matching excerpt.");
         assertThat(response.sources()).hasSize(1);
         assertThat(response.sources().get(0).sourceType()).isEqualTo(SourceType.LECTURE_TRANSCRIPT);

@@ -26,14 +26,15 @@ public class LocationAnswerFormatter {
         }
         List<RetrievedChunk> transcripts = chunks.stream().filter(RetrievedChunk::isTranscript).toList();
         if (!transcripts.isEmpty()) {
-            return transcriptsAnswer(transcripts);
+            // Timestamps are the answer only when the student asked for a time; a lecture question just needs the lecture.
+            return transcriptsAnswer(transcripts, intent == QueryIntent.LOCATE_TIMESTAMP);
         }
         // no transcript matched: say so, and point to the documents that do mention the topic
         return "No lecture transcript matched this topic. It is mentioned in these course documents:\n"
                 + documentsAnswer(chunks);
     }
 
-    private static String transcriptsAnswer(List<RetrievedChunk> transcripts) {
+    private static String transcriptsAnswer(List<RetrievedChunk> transcripts, boolean withTimestamps) {
         Set<String> lines = new LinkedHashSet<>();
         for (RetrievedChunk chunk : transcripts) {
             StringBuilder line = new StringBuilder("- ");
@@ -46,7 +47,7 @@ public class LocationAnswerFormatter {
             if (title != null) {
                 line.append(" '").append(title).append("'");
             }
-            if (chunk.timestamp() != null) {
+            if (withTimestamps && chunk.timestamp() != null) {
                 line.append(" at ").append(chunk.timestamp());
             }
             lines.add(line.toString());
