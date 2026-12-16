@@ -59,6 +59,21 @@ body {
     margin: 0;
 }
 
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* The codeitsu logo has white lettering, so it sits on its own dark tile in both themes. */
+.logo {
+    height: 28px;
+    width: auto;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: #0a0710;
+}
+
 
 input,
 select,
