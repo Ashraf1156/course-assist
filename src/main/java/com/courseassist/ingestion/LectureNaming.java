@@ -1,6 +1,10 @@
 package com.courseassist.ingestion;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -61,6 +65,38 @@ public final class LectureNaming {
             result.append(trimmed);
         }
         return result.toString();
+    }
+
+    private static final Map<String, String> ACRONYMS = Map.of(
+            "ai", "AI", "ml", "ML", "nlp", "NLP", "llm", "LLM", "api", "API",
+            "rlhf", "RLHF", "rag", "RAG", "sql", "SQL", "gpt", "GPT", "ui", "UI");
+    private static final Set<String> SMALL_WORDS = Set.of(
+            "a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with");
+
+    /**
+     * Turns a stored title into a readable one for display: long numeric demo ids are dropped,
+     * words get title case, and known acronyms are upper case. Example: "exploring microsoft foundry
+     * demo 3000023010" becomes "Exploring Microsoft Foundry Demo". The stored title is not changed.
+     */
+    public static String displayTitle(String title) {
+        if (title == null || title.isBlank()) {
+            return title;
+        }
+        List<String> words = new ArrayList<>();
+        for (String word : title.strip().split("\\s+")) {
+            if (word.matches("\\d{5,}")) {
+                continue;
+            }
+            String lower = word.toLowerCase(Locale.ROOT);
+            if (ACRONYMS.containsKey(lower)) {
+                words.add(ACRONYMS.get(lower));
+            } else if (!words.isEmpty() && SMALL_WORDS.contains(lower)) {
+                words.add(lower);
+            } else {
+                words.add(lower.substring(0, 1).toUpperCase(Locale.ROOT) + lower.substring(1));
+            }
+        }
+        return words.isEmpty() ? title : String.join(" ", words);
     }
 
     /** "what-is-ai" becomes "What is ai"; the first letter is upper case, the rest is left as written. */

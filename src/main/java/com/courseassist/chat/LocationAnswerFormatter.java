@@ -1,5 +1,6 @@
 package com.courseassist.chat;
 
+import com.courseassist.ingestion.LectureNaming;
 import com.courseassist.retrieval.QueryIntent;
 import com.courseassist.retrieval.RetrievedChunk;
 import org.springframework.stereotype.Component;
@@ -41,13 +42,13 @@ public class LocationAnswerFormatter {
             } else {
                 line.append("Transcript");
             }
-            if (chunk.lectureTitle() != null) {
-                line.append(" '").append(chunk.lectureTitle()).append("'");
+            String title = LectureNaming.displayTitle(chunk.lectureTitle());
+            if (title != null) {
+                line.append(" '").append(title).append("'");
             }
             if (chunk.timestamp() != null) {
                 line.append(" at ").append(chunk.timestamp());
             }
-            line.append(" (file ").append(chunk.documentName()).append(")");
             lines.add(line.toString());
         }
         return "The topic is discussed in:\n" + String.join("\n", lines)

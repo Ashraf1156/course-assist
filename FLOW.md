@@ -462,6 +462,12 @@ As requested, it is deliberately plain: a white page, no gradients, no framework
 > and the query-type badge was removed. Sources are collapsed by default, so students read the answer first.
 > The backend still sends the markers, so the prompt could be changed later to stop them at the source.
 
+> **Location answers:** "which lecture" answers now show the lecture number, the lecture title and the timestamp, and no
+> file name. The file names remain in the Sources list. Titles were created from file names, so they came out lowercase
+> with demo IDs such as `3000023010`. `LectureNaming.displayTitle` now removes the numeric IDs and applies title case
+> (with acronyms such as AI and RLHF) when the answer is written. The stored titles are not changed, so existing data
+> does not need re-importing.
+
 ## Step 8 – Documentation and run guide
 
 **Goal:** a reader who has never seen the code can understand the design, the flows and how to run it.
