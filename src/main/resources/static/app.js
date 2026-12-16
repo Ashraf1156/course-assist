@@ -24,7 +24,8 @@
         if (saved === "light" || saved === "dark") {
             return saved;
         }
-        return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        // The codeitsu theme is dark, so dark is the default.
+        return "dark";
     }
 
     themeButton.addEventListener("click", () => {

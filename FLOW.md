@@ -451,10 +451,11 @@ As requested, it is deliberately plain: a white page, no gradients, no framework
 > done through the REST API (`/api/courses`). The page uses no framework and no gradients, and it supports light and
 > dark mode.
 
-> **Logo:** the codeitsu logo (from `https://www.codeitsu.com/media-site/logo.webp`, used with the owner's permission) is
-> saved as `static/logo.webp` and shown in the top bar. Its lettering is white, so it sits on a small dark tile to stay
-> readable in light mode. The brand colours and gradients were not applied, because the app keeps a plain white and
-> dark layout.
+> **Logo and theme:** the codeitsu logo (from `https://www.codeitsu.com/media-site/logo.webp`, used with the owner's
+> permission) is saved as `static/logo.webp` and shown in the top bar. The colours follow the codeitsu site: ink
+> background `#0a0710`, lilac accent `#b897ff`, pill-shaped buttons and the Geist font. Dark mode is the default. In
+> light mode the logo is shown as a dark silhouette, because its lettering is white. The site's gradient glows were
+> left out, so the page stays flat.
 
 ## Step 8 – Documentation and run guide
 
