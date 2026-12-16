@@ -5,9 +5,12 @@ import com.courseassist.retrieval.QueryIntent;
 import com.courseassist.retrieval.RetrievedChunk;
 import org.springframework.stereotype.Component;
 
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Writes the answer for "where / which lecture / at what timestamp / which document" questions
@@ -34,9 +37,27 @@ public class LocationAnswerFormatter {
                 + documentsAnswer(chunks);
     }
 
+    /**
+     * Course order: lectures by number (5.1 before 5.2, 5.10 after 5.9), then by time inside a lecture.
+     * Results without a lecture number go last.
+     */
+    static final Comparator<RetrievedChunk> COURSE_ORDER = Comparator
+            .comparing((RetrievedChunk chunk) -> lectureSortKey(chunk.lectureNumber()))
+            .thenComparing(chunk -> chunk.timestamp() == null ? "" : chunk.timestamp());
+
+    /** "5.10" becomes "005.010", so that text order matches number order. */
+    static String lectureSortKey(String lectureNumber) {
+        if (lectureNumber == null || !lectureNumber.matches("\\d+(\\.\\d+)*")) {
+            return "~" + (lectureNumber == null ? "" : lectureNumber);
+        }
+        return Arrays.stream(lectureNumber.split("\\."))
+                .map(part -> String.format("%06d", Long.parseLong(part)))
+                .collect(Collectors.joining("."));
+    }
+
     private static String transcriptsAnswer(List<RetrievedChunk> transcripts, boolean withTimestamps) {
         Set<String> lines = new LinkedHashSet<>();
-        for (RetrievedChunk chunk : transcripts) {
+        for (RetrievedChunk chunk : transcripts.stream().sorted(COURSE_ORDER).toList()) {
             StringBuilder line = new StringBuilder("- ");
             if (chunk.lectureNumber() != null) {
                 line.append("Lecture ").append(chunk.lectureNumber());
