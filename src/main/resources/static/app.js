@@ -3,8 +3,13 @@
     const api = (path) => `/api/courses${path}`;
 
     const el = (id) => document.getElementById(id);
-    const courseSelect = el("course-select");
     const thread = el("thread");
+    const askForm = el("ask-form");
+    const questionBox = el("question");
+    const sendButton = askForm.querySelector("button");
+
+    // The course the chat talks to: the first course the server returns.
+    let courseId = null;
 
     // ---------- theme (light / dark) ----------
     const themeButton = el("theme-toggle");
@@ -30,12 +35,6 @@
     applyTheme(initialTheme());
 
     // ---------- helpers ----------
-    function show(id, text, isError) {
-        const node = el(id);
-        node.textContent = text;
-        node.classList.toggle("error", Boolean(isError));
-    }
-
     async function readJson(response) {
         const body = await response.json().catch(() => ({}));
         if (!response.ok) {
@@ -45,10 +44,6 @@
         return body;
     }
 
-    function selectedCourse() {
-        return courseSelect.value;
-    }
-
     function element(tag, className, text) {
         const node = document.createElement(tag);
         if (className) node.className = className;
@@ -56,91 +51,19 @@
         return node;
     }
 
-    // ---------- courses ----------
-    async function loadCourses(keepSelection) {
-        const previous = keepSelection ? courseSelect.value : null;
+    function showError(text) {
+        const node = el("ask-message");
+        node.textContent = text;
+        node.classList.toggle("error", Boolean(text));
+    }
+
+    async function loadCourse() {
         const courses = await readJson(await fetch(api("")));
-        courseSelect.innerHTML = "";
-        if (courses.length === 0) {
-            courseSelect.appendChild(element("option", null, "No courses yet: create one below"));
-            courseSelect.lastChild.value = "";
-        }
-        courses.forEach((course) => {
-            const option = element("option", null, course.code ? `${course.name} (${course.code})` : course.name);
-            option.value = course.id;
-            courseSelect.appendChild(option);
-        });
-        if (previous && courses.some((c) => c.id === previous)) {
-            courseSelect.value = previous;
-        }
-        await loadCourseContent();
-    }
-
-    el("course-form").addEventListener("submit", async (event) => {
-        event.preventDefault();
-        try {
-            const created = await readJson(await fetch(api(""), {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    name: el("course-name").value,
-                    code: el("course-code").value || null
-                })
-            }));
-            show("course-message", `Course "${created.name}" created.`);
-            event.target.reset();
-            await loadCourses(false);
-            courseSelect.value = created.id;
-            await loadCourseContent();
-        } catch (error) {
-            show("course-message", error.message, true);
-        }
-    });
-
-    courseSelect.addEventListener("change", () => {
-        clearThread();
-        loadCourseContent();
-    });
-
-    // ---------- materials of the selected course ----------
-    async function loadCourseContent() {
-        const courseId = selectedCourse();
-        el("document-list").innerHTML = "";
+        courseId = courses.length > 0 ? courses[0].id : null;
         if (!courseId) {
-            return;
+            showError("No course has been created yet.");
         }
-        const documents = await readJson(await fetch(api(`/${courseId}/documents`)));
-        documents.forEach((doc) => {
-            const lecture = doc.lectureNumber ? ` · lecture ${doc.lectureNumber}` : "";
-            const label = `${doc.fileName}${lecture}`;
-            el("document-list").appendChild(element("li", null, label));
-        });
     }
-
-    // ---------- upload ----------
-    el("upload-form").addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const courseId = selectedCourse();
-        if (!courseId) {
-            show("upload-message", "Create or select a course first.", true);
-            return;
-        }
-        const form = new FormData();
-        form.append("file", el("file").files[0]);
-        if (el("source-type").value) form.append("sourceType", el("source-type").value);
-        if (el("lecture-number").value) form.append("lectureNumber", el("lecture-number").value);
-        if (el("lecture-title").value) form.append("lectureTitle", el("lecture-title").value);
-
-        show("upload-message", "Indexing… this can take a while for large files.");
-        try {
-            const result = await readJson(await fetch(api(`/${courseId}/documents`), { method: "POST", body: form }));
-            show("upload-message", `Indexed "${result.fileName}": ${result.chunkCount} chunks.`);
-            event.target.reset();
-            await loadCourseContent();
-        } catch (error) {
-            show("upload-message", error.message, true);
-        }
-    });
 
     // ---------- chat thread ----------
     const INTENT_LABELS = {
@@ -151,11 +74,6 @@
         COMPARE_CONCEPTS: "Comparison",
         FIND_DOCUMENTS: "Finding documents"
     };
-
-    function clearThread() {
-        thread.innerHTML = "";
-        thread.appendChild(el("empty-state"));
-    }
 
     function scrollToEnd() {
         thread.scrollTop = thread.scrollHeight;
@@ -216,14 +134,10 @@
     }
 
     // ---------- ask ----------
-    const askForm = el("ask-form");
-    const questionBox = el("question");
-
     async function ask() {
-        const courseId = selectedCourse();
         const question = questionBox.value.trim();
         if (!courseId) {
-            show("ask-message", "Select a course first.", true);
+            showError("No course has been created yet.");
             return;
         }
         if (!question) {
@@ -236,8 +150,8 @@
         const pending = addMessage("assistant", (bubble) => {
             bubble.appendChild(element("p", "thinking", "Searching the course materials…"));
         });
-        show("ask-message", "");
-        askForm.querySelector("button").disabled = true;
+        showError("");
+        sendButton.disabled = true;
 
         try {
             const result = await readJson(await fetch(api(`/${courseId}/ask`), {
@@ -250,9 +164,9 @@
             renderAnswer(bubble, result);
         } catch (error) {
             pending.remove();
-            show("ask-message", error.message, true);
+            showError(error.message);
         } finally {
-            askForm.querySelector("button").disabled = false;
+            sendButton.disabled = false;
             scrollToEnd();
         }
     }
@@ -275,5 +189,5 @@
         questionBox.style.height = `${Math.min(questionBox.scrollHeight, 160)}px`;
     });
 
-    loadCourses(false).catch((error) => show("course-message", error.message, true));
+    loadCourse().catch((error) => showError(error.message));
 })();

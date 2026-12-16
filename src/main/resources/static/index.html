@@ -8,56 +8,16 @@
 </head>
 <body>
 <div class="app">
-    <aside class="sidebar">
-        <div class="brand">
-            <h1>CourseAssist AI</h1>
-            <button id="theme-toggle" type="button" class="ghost" aria-label="Toggle dark mode">Dark mode</button>
-        </div>
-
-        <section class="side-section">
-            <label for="course-select" class="label">Course</label>
-            <select id="course-select"></select>
-            <details>
-                <summary>New course</summary>
-                <form id="course-form" class="stack">
-                    <input id="course-name" type="text" placeholder="Course name" required maxlength="200">
-                    <input id="course-code" type="text" placeholder="Code (optional)" maxlength="50">
-                    <button type="submit">Create course</button>
-                </form>
-            </details>
-            <p id="course-message" class="message" role="status"></p>
-        </section>
-
-        <section class="side-section">
-            <details>
-                <summary>Add materials</summary>
-                <p class="hint">Documents: PDF, DOCX, TXT, MD. Transcripts: VTT, SRT, TXT, MD.</p>
-                <form id="upload-form" class="stack">
-                    <input id="file" type="file" required accept=".pdf,.docx,.txt,.md,.vtt,.srt">
-                    <select id="source-type" aria-label="Material type">
-                        <option value="">Detect from file type</option>
-                        <option value="COURSE_DOCUMENT">Course document</option>
-                        <option value="LECTURE_TRANSCRIPT">Lecture transcript</option>
-                    </select>
-                    <input id="lecture-number" type="text" placeholder="Lecture number, e.g. 2.1" maxlength="20">
-                    <input id="lecture-title" type="text" placeholder="Lecture title (optional)" maxlength="300">
-                    <button type="submit">Upload and index</button>
-                </form>
-                <p id="upload-message" class="message" role="status"></p>
-            </details>
-        </section>
-
-        <section class="side-section">
-            <h2 class="label">Materials</h2>
-            <ul id="document-list" class="plain-list"></ul>
-        </section>
-    </aside>
+    <header class="topbar">
+        <h1>CourseAssist AI</h1>
+        <button id="theme-toggle" type="button" class="ghost" aria-label="Toggle dark mode">Dark mode</button>
+    </header>
 
     <main class="chat">
         <div id="thread" class="thread" aria-live="polite">
             <div id="empty-state" class="empty">
                 <h2>Ask about your course</h2>
-                <p>Answers come only from the uploaded materials of the selected course, and every answer lists its sources.</p>
+                <p>Answers come only from the course materials, and every answer lists its sources.</p>
             </div>
         </div>
 

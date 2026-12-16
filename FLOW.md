@@ -443,11 +443,12 @@ As requested, it is deliberately plain: a white page, no gradients, no framework
 ---
 
 > **Change after the first run:** the first version of this page was a stacked form. It was replaced with a chat layout
-> that looks like a course assistant. A sidebar holds the course picker, the materials upload (collapsed) and the list
-> of indexed files. The main area is a conversation: questions appear on the right, answers on the left, and each answer
-> has a collapsible "Sources" list. Enter sends a question and Shift+Enter adds a new line. The lecture list was removed
-> from the sidebar because the materials list already shows each file's lecture number. The API calls are unchanged.
-> The page still uses no framework and no gradients, and it supports light and dark mode.
+> that looks like a course assistant: a top bar with the title and the dark-mode toggle, a conversation area, and a
+> message box at the bottom. Questions appear on the right, answers on the left, and each answer has a collapsible
+> "Sources" list. Enter sends a question and Shift+Enter adds a new line. The page uses the first course the server
+> returns. A later change removed the sidebar, so the page no longer has controls for creating courses or uploading
+> materials. Those actions still exist in the REST API (`/api/courses`). The page uses no framework and no gradients,
+> and it supports light and dark mode.
 
 ## Step 8 – Documentation and run guide
 
